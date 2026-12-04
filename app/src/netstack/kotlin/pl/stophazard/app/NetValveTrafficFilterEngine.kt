@@ -42,11 +42,12 @@ class NetValveTrafficFilterEngine(
                 .setSession("STOP HAZARD")
                 .setMtu(MTU)
                 .addAddress("10.66.0.2", 32)
-                .addAddress("fd00:5a48:2::2", 128)
-                .addRoute("0.0.0.0", 0)
-                .addRoute("::", 0)
+                // DNS-only VPN: route only the configured resolver through the
+                // tunnel. All ordinary IPv4/IPv6 traffic stays on Android's
+                // normal network path, so a relay problem cannot cut off the
+                // whole device from the Internet.
+                .addRoute("1.1.1.1", 32)
                 .addDnsServer("1.1.1.1")
-                .addDnsServer("2606:4700:4700::1111")
                 .establish() ?: throw IllegalStateException("Nie udało się utworzyć interfejsu VPN")
 
             tunInterface = tun
