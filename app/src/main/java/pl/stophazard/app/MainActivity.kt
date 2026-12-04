@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.net.VpnService
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Bundle
 import android.widget.Button
@@ -131,6 +133,20 @@ class MainActivity : Activity() {
             status.text = "Ta wersja nie zawiera aktywnego silnika VPN."
             return
         }
+
+        // Android permits only one active VpnService at a time. Never ask for
+        // consent to replace an already-running third-party VPN: doing so could
+        // silently disconnect the user's existing VPN.
+        val connectivity = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+        val activeCapabilities = connectivity.activeNetwork?.let {
+            connectivity.getNetworkCapabilities(it)
+        }
+        if (activeCapabilities?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) {
+            status.text = "Wykryto aktywny zewnętrzny VPN. STOP HAZARD nie uruchomi drugiego tunelu ani nie rozłączy obecnego. Integracja z tym VPN nie jest jeszcze skonfigurowana."
+            updateProtectionButton(false)
+            return
+        }
+
         val permissionIntent = VpnService.prepare(this)
         if (permissionIntent != null) {
             startActivityForResult(permissionIntent, VPN_REQUEST_CODE)
